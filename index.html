@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>THE BOYZ 主打曲世界杯</title>
+    <style>
+        /* ===== 全局 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: #ffffff;
+            color: #000000;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .song-name,
+        .album-tag,
+        .result-item,
+        .champ-song,
+        .champ-album,
+        .champ-lyrics,
+        .btn-next,
+        .btn-reset,
+        .round-indicator {
+            font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        .app {
+            max-width: 820px;
+            width: 100%;
+            padding: 12px 0 20px;
+            display: flex;
+            flex-direction: column;
+            min-height: 90vh;
+            justify-content: center;
+        }
+
+        /* ===== 顶部栏 ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 0 0 10px 0;
+            border-bottom: 2px solid #e0e0e0;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 4px 12px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #000;
+            text-transform: uppercase;
+        }
+
+        .round-indicator {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            transition: color 0.3s;
+        }
+
+        /* ===== 双进度条 ===== */
+        .progress-area {
+            margin: 6px 0 22px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 2px;
+            background: #ddd;
+            position: relative;
+            margin-bottom: 6px;
+        }
+        .progress-track .bar {
+            height: 100%;
+            width: 0%;
+            background: #000;
+            transition: width 0.5s ease, background 0.3s;
+        }
+
+        .progress-small {
+            width: 100%;
+            height: 2px;
+            background: #eee;
+            position: relative;
+        }
+        .progress-small .bar-small {
+            height: 100%;
+            width: 0%;
+            background: #000;
+            transition: width 0.3s ease;
+        }
+
+        /* ===== 对战卡片 ===== */
+        .battle-area {
+            display: block;
+            margin-top: 6px;
+        }
+        .battle-area.hidden {
+            display: none;
+        }
+
+        .battle-pair {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .card {
+            padding: 28px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: opacity 0.15s;
+            border: none;
+            user-select: none;
+            background: #f0f0f0;
+        }
+        .card:active {
+            opacity: 0.7;
+        }
+
+        .card .song-name {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            line-height: 1.3;
+            color: #fff;
+        }
+        .card .album-tag {
+            font-size: 14px;
+            font-weight: 300;
+            letter-spacing: 0.5px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 4px;
+        }
+
+        .card.selected-left {
+            outline: 3px solid #000;
+            outline-offset: -3px;
+        }
+        .card.selected-right {
+            outline: 3px solid #fff;
+            outline-offset: -3px;
+        }
+
+        .vs-divider {
+            text-align: center;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            padding: 4px 0;
+            background: #fff;
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+            transition: color 0.3s;
+        }
+
+        /* ===== 结果展示 ===== */
+        .result-area {
+            display: none;
+            margin-top: 8px;
+            animation: fadeUp 0.35s ease;
+        }
+        .result-area.active {
+            display: block;
+        }
+
+        @keyframes fadeUp {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ddd;
+            margin-bottom: 16px;
+        }
+        .result-header .result-title {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .result-header .result-count {
+            font-size: 16px;
+            font-weight: 300;
+            color: #888;
+        }
+
+        .result-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 28px;
+            max-height: 440px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .result-list::-webkit-scrollbar {
+            width: 2px;
+        }
+        .result-list::-webkit-scrollbar-thumb {
+            background: #ccc;
+        }
+
+        .result-item {
+            padding: 10px 14px;
+            font-size: 16px;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #fff;
+            background: #f0f0f0;
+            border: none;
+            transition: 0.1s;
+        }
+        .result-item .r-album {
+            font-size: 13px;
+            font-weight: 300;
+            opacity: 0.8;
+        }
+
+        .btn-next {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border: none;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+            color: #fff;
+            background: #000;
+        }
+        .btn-next:hover {
+            opacity: 0.85;
+        }
+
+        /* ===== 冠军庆祝 ===== */
+        .champion-area {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 10px 20px;
+            text-align: center;
+            animation: fadeUp 0.6s ease;
+            position: relative;
+            background: #ffffff;
+            min-height: 320px;
+        }
+        .champion-area.active {
+            display: flex;
+        }
+
+        .champion-area .trophy {
+            font-size: 70px;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+        .champion-area .champ-title {
+            font-size: 34px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: #000;
+        }
+
+        /* 冠军歌曲卡片：黑色底色，白色字体，铺满宽度 */
+        .champ-song-card {
+            width: 100%;
+            background: #000000;
+            color: #ffffff;
+            padding: 20px 16px;
+            margin: 14px 0 4px;
+            border: none;
+            text-align: center;
+        }
+        .champ-song-card .champ-song {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+        }
+        .champ-song-card .champ-album {
+            font-size: 16px;
+            font-weight: 300;
+            color: rgba(255, 255, 255, 0.7);
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        /* ===== 歌词浮动区域 ===== */
+        .champ-lyrics {
+            margin: 8px 0 16px;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: lyricsFloat 3s ease forwards;
+            animation-delay: 0.8s;
+            text-align: center;
+            color: #000000;
+            width: 100%;
+        }
+
+        .champ-lyrics .lyric-line {
+            font-size: 18px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            line-height: 1.6;
+            color: #000000;
+        }
+        .champ-lyrics .lyric-line .kr {
+            display: block;
+            font-weight: 600;
+        }
+        .champ-lyrics .lyric-line .cn {
+            display: block;
+            font-size: 16px;
+            font-weight: 400;
+            opacity: 0.75;
+            margin-top: 2px;
+        }
+        .champ-lyrics .lyric-divider {
+            display: block;
+            font-size: 14px;
+            opacity: 0.25;
+            letter-spacing: 6px;
+            margin: 2px 0;
+        }
+
+        @keyframes lyricsFloat {
+            0% {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .btn-reset {
+            background: transparent;
+            border: 1px solid #aaa;
+            padding: 10px 28px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #555;
+            font-family: inherit;
+            margin-top: 4px;
+        }
+        .btn-reset:hover {
+            border-color: #000;
+            color: #000;
+        }
+
+        /* ===== 彩带 ===== */
+        .confetti-box {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: -1;
+        }
+        .confetti-piece {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            opacity: 0.8;
+            animation: confettiFall linear infinite;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-10vh) rotate(0deg) scale(1); opacity: 0.9; }
+            100% { transform: translateY(110vh) rotate(720deg) scale(0.5); opacity: 0.2; }
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 700px) {
+            .app { padding: 8px 0 12px; min-height: 80vh; }
+            .logo { font-size: 20px; }
+            .round-indicator { font-size: 22px; }
+            .card .song-name { font-size: 22px; }
+            .result-item { font-size: 14px; padding: 8px 12px; }
+            .btn-next { font-size: 16px; padding: 14px; }
+            .champion-area .champ-title { font-size: 28px; }
+            .champ-song-card .champ-song { font-size: 24px; }
+            .champ-lyrics .lyric-line { font-size: 16px; }
+            .champ-lyrics .lyric-line .cn { font-size: 14px; }
+        }
+
+        @media (max-width: 450px) {
+            .card .song-name { font-size: 18px; }
+            .card .album-tag { font-size: 12px; }
+            .result-item { font-size: 13px; flex-wrap: wrap; gap: 4px; }
+            .header { flex-direction: column; align-items: stretch; gap: 2px; }
+            .round-indicator { font-size: 20px; text-align: right; }
+            .champ-lyrics .lyric-line { font-size: 14px; }
+            .champ-lyrics .lyric-line .cn { font-size: 12px; }
+            .champ-song-card .champ-song { font-size: 20px; }
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <!-- 顶部 -->
+        <div class="header">
+            <div class="logo">THE BOYZ</div>
+            <div class="round-indicator" id="roundIndicator">32强</div>
+        </div>
+
+        <!-- 进度条 -->
+        <div class="progress-area">
+            <div class="progress-track">
+                <div class="bar" id="progressBar"></div>
+            </div>
+            <div class="progress-small">
+                <div class="bar-small" id="progressSmall"></div>
+            </div>
+        </div>
+
+        <!-- 对战区 -->
+        <div class="battle-area" id="battleArea">
+            <div class="battle-pair">
+                <div class="card" id="leftCard" onclick="pickWinner(0)">
+                    <div class="song-name" id="leftName">—</div>
+                    <div class="album-tag" id="leftAlbum">加载中</div>
+                </div>
+                <div class="vs-divider" id="vsDivider">VS</div>
+                <div class="card" id="rightCard" onclick="pickWinner(1)">
+                    <div class="song-name" id="rightName">—</div>
+                    <div class="album-tag" id="rightAlbum">加载中</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 结果展示 -->
+        <div class="result-area" id="resultArea">
+            <div class="result-header">
+                <div class="result-title" id="resultTitle">16强诞生</div>
+                <div class="result-count" id="resultCount">晋级 16</div>
+            </div>
+            <div class="result-list" id="resultList"></div>
+            <button class="btn-next" id="btnNext" onclick="goNextRound()">下一轮角逐</button>
+        </div>
+
+        <!-- 冠军庆祝 -->
+        <div class="champion-area" id="championArea">
+            <div class="confetti-box" id="confettiBox"></div>
+            <div class="trophy"></div>
+            <div class="champ-title">CHAMPION</div>
+            <!-- 黑色卡片包裹歌名+专辑 -->
+            <div class="champ-song-card">
+                <div class="champ-song" id="champSong">—</div>
+                <div class="champ-album" id="champAlbum">—</div>
+            </div>
+            <!-- 歌词浮动 -->
+            <div class="champ-lyrics" id="champLyrics">
+                <span class="lyric-line">
+                    <span class="kr" id="lyricKr">—</span>
+                    <span class="cn" id="lyricCn">—</span>
+                </span>
+            </div>
+            <button class="btn-reset" onclick="resetAll()">重新开始</button>
+        </div>
+    </div>
+
+    <script>
+        // ================================================================
+        // 1. 歌曲库（32首，完全来自图片）
+        // ================================================================
+        const SONG_DB = [
+            { name: 'Giddy Up', album: 'THE START 2018' },
+            { name: 'Right Here', album: 'THE SPHERE 2018' },
+            { name: 'No Air', album: 'THE ONLY 2018' },
+            { name: 'D.D.D', album: 'DREAMLIKE 2019' },
+            { name: 'TATTOO', album: 'TATTOO 2019' },
+            { name: 'White', album: '特别单曲 2019' },
+            { name: 'REVEAL', album: 'REVEAL 2020' },
+            { name: 'The Stealer', album: 'CHASE 2020' },
+            { name: 'Christmassy!', album: '特别单曲 2020' },
+            { name: 'Breaking Dawn', album: 'Breaking Dawn 2021' },
+            { name: 'Drink It', album: '数字单曲 2021' },
+            { name: 'THRILL RIDE', album: 'THRILL-ING 2021' },
+            { name: 'MAVERICK', album: 'MAVERICK 2021' },
+            { name: 'Candles', album: '特别单曲 2021' },
+            { name: 'SHE\'S THE BOSS', album: 'SHE\'S THE BOSS 2021' },
+            { name: 'Sweet', album: '数字单曲 2022' },
+            { name: 'WHISPER', album: 'BE AWARE 2022' },
+            { name: 'All About You', album: '特别单曲 2022' },
+            { name: 'ROAR', album: 'BE AWAKE 2023' },
+            { name: 'Delicious', album: 'Delicious 2023' },
+            { name: 'LIP GLOSS', album: 'PHANTASY Pt.1 2023' },
+            { name: 'WATCH IT', album: 'PHANTASY Pt.2 2023' },
+            { name: 'Dear.', album: '特别单曲 2024' },
+            { name: 'Nectar', album: 'PHANTASY Pt.3 2024' },
+            { name: 'Gibberish', album: 'Gibberish 2024' },
+            { name: 'TRIGGER', album: '導火線 2024' },
+            { name: 'Last Kiss', album: '特别单曲 2024' },
+            { name: 'VVV', album: 'Unexpected 2025' },
+            { name: 'Stylish', album: 'a;effect 2025' },
+            { name: 'Bloom Bloom', album: 'Bloom Bloom 2019' },
+            { name: 'Still Love You', album: '特别单曲 2025' },
+            { name: '소년 (Boy)', album: 'THE FIRST 2017' }
+        ];
+
+        // ================================================================
+        // 2. 歌词映射（原文 + 中文翻译，全部来自图片）
+        // ================================================================
+        const LYRICS = {
+            'Giddy Up': {
+                kr: '내 손을 잡아 꿈을 꿔 너와 함께라면 모든 게 좋아',
+                cn: '抓住我的手梦想吧 只要和你在一起什么都好'
+            },
+            'Right Here': {
+                kr: '널 보는 눈빛 right here，내 맘 다 들켜 right here，이렇게 빠져들어 네게',
+                cn: '看着你的眼神，我的心意都被察觉，就这样深陷于你'
+            },
+            'No Air': {
+                kr: '내 눈이 숨이 마음이 너를 원해',
+                cn: '我的双眼 呼吸 心脏都将你渴望'
+            },
+            'D.D.D': {
+                kr: 'Woo 너의 모든 게，Woo 날 움직여 대',
+                cn: '你所有的一切 都将我动摇'
+            },
+            'TATTOO': {
+                kr: '내 안에 박힌 tattoo，어째서 네겐 taboo',
+                cn: '刻在心中的tattoo，为何于你而言便是taboo'
+            },
+            'White': {
+                kr: '우리 서로 닿은 마음위로 사랑이 내려，하늘에 눈꽃이 흩날려',
+                cn: '天空中雪花纷飞，在我们装载有彼此的内心上下起爱雨'
+            },
+            'REVEAL': {
+                kr: '너의 그 사랑이，쳐다보지 못할 만큼，더 찬란하도록',
+                cn: '你的那份爱，闪耀到让人无法直视，迸射更灿烂的光芒'
+            },
+            'The Stealer': {
+                kr: '심장 가장 깊숙한 곳 가 that\'s right，움켜 쥔 순간，Pull the trigger yah',
+                cn: '潜入心脏最深处 that\'s right，手中攥紧的瞬间，Pull the trigger yah'
+            },
+            'Christmassy!': {
+                kr: '내겐 every December，매일 너 하나로，끝없이 이어진 Christmas',
+                cn: '对我来说 是每个十二月 每天，都因为一个你而无尽延续的圣诞节'
+            },
+            'Breaking Dawn': {
+                kr: '길고 길던 기다림 넘어 Breaking dawn I see，어둠을 가른 순간 Breaking dawn shining',
+                cn: '越过漫长的等待，破晓之光终到来，划破黑暗的瞬间，闪耀无比'
+            },
+            'Drink It': {
+                kr: '날 어서 take it 어서 take it',
+                cn: '将我这杯酒饮下吧'
+            },
+            'THRILL RIDE': {
+                kr: '부딪히며 엉킨 시간 속，황홀한 이 꿈에 ride，What you waiting for',
+                cn: '在碰撞纠缠的时间里，漫步在这恍惚的梦里'
+            },
+            'MAVERICK': {
+                kr: '다들 똑같으려 애쓸 때，있는 그대로 존재 해',
+                cn: '大家都努力变得一样，我只需要做自己'
+            },
+            'Candles': {
+                kr: '얼어붙은 시간도 다 녹여가 줄，환한 촛불 되어 비출게요',
+                cn: '冻结的时光也尽数融化，化作明亮的烛光 将你点亮'
+            },
+            'SHE\'S THE BOSS': {
+                kr: '世界は君しだい 彼方へ，そうさ 僕を導いて',
+                cn: '我的世界由你来定义，请指引我去往那远方吧'
+            },
+            'Sweet': {
+                kr: 'Sweet 펼쳐 봐 봐 눈부신 ma highlight',
+                cn: '如此甜蜜 展开看看 我那耀眼的精彩部分'
+            },
+            'WHISPER': {
+                kr: 'It\'s ma birthday，네 사랑은 창조해 날 구원해',
+                cn: '你的爱创造了我 拯救了我'
+            },
+            'All About You': {
+                kr: '서로의 이름으로 가득 채운 youth，한참 망설였던 이 말을',
+                cn: '你我的青春里有彼此，这句话我已犹豫了许久'
+            },
+            'ROAR': {
+                kr: 'Just wanna feel loved 그것뿐，그 끝이 어디라 해도',
+                cn: '我只是想感受被爱 仅此而已，不管那尽头在何处'
+            },
+            'Delicious': {
+                kr: 'You & me 今日も世界は so delicious',
+                cn: '只要你我相伴 今天的世界也如此美好'
+            },
+            'LIP GLOSS': {
+                kr: '헤어날 수 없이 더 깊이，Diving into you',
+                cn: '让我无法挣脱 越陷越深，沉溺于你'
+            },
+            'WATCH IT': {
+                kr: 'Baby I want you and hurt you，I can\'t go without you',
+                cn: '我想要你 却又伤害了你，我不能没有你'
+            },
+            'Dear.': {
+                kr: '널 만난 그 순간，환히 비추는 빛 in our life time',
+                cn: '遇见你的那一刻，在我们的生命中明亮地照耀的光'
+            },
+            'Nectar': {
+                kr: '너를 향해 달려 난，눈부신 you are my nectar',
+                cn: '我向你奔来，你如此耀眼 你是我的甘露'
+            },
+            'Gibberish': {
+                kr: 'もっと funny な世界作る magic 소리、질러',
+                cn: '创造一个更有趣的世界 施下魔法 发出尖叫'
+            },
+            'TRIGGER': {
+                kr: '태워 날 burn it down，널 깨워 like a trigger',
+                cn: '将我燃烧 焚烧殆尽，将你唤醒 就像导火线一样'
+            },
+            'Last Kiss': {
+                kr: '부드러운 키스，이 순간의 너를 you， 영원히 이렇게',
+                cn: '温柔的亲吻，这一刻的你，想要永远如此'
+            },
+            'VVV': {
+                kr: 'fly so high 별보다 높이，Brighter than the moonlight',
+                cn: '飞到比星星更高的地方，比月光更璀璨耀眼'
+            },
+            'Stylish': {
+                kr: '망설이기보다는 과감하게 rise',
+                cn: '与其犹豫不决 不如锐意进取'
+            },
+            'Bloom Bloom': {
+                kr: '너를 만난 그 순간，터질 듯 와와 wow，설레어 와 wow',
+                cn: '遇见你的那一刻，心脏仿佛快要爆炸，悸动不已'
+            },
+            'Still Love You': {
+                kr: '웃음 한 번에，내 일상은 축제가 돼',
+                cn: '在你的一个笑容里，我的日常就变成庆典'
+            },
+            '소년 (Boy)': {
+                kr: '너만의 boy boy boy，이 손 놓지마',
+                cn: '我是只属于你的男孩，不要放开我的手'
+            }
+        };
+
+        // ================================================================
+        // 3. 配色方案（32黑 → 16蓝 → 8黄 → 4绿 → 2红）
+        // ================================================================
+        const COLORS = {
+            '32': { indicator: '#000000', card: '#000000', text: '#ffffff' },
+            '16': { indicator: '#4285F4', card: '#4285F4', text: '#ffffff' },
+            '8': { indicator: '#FBBC05', card: '#FBBC05', text: '#000000' },
+            '4': { indicator: '#34A853', card: '#34A853', text: '#ffffff' },
+            '2': { indicator: '#EA4335', card: '#EA4335', text: '#ffffff' },
+            'champion': { indicator: '#EA4335', card: '#EA4335', text: '#ffffff' }
+        };
+
+        // ================================================================
+        // 4. 游戏状态
+        // ================================================================
+        let currentRoundSongs = [];
+        let nextRoundSongs = [];
+        let matchIndex = 0;
+        let isProcessing = false;
+        let isResultPhase = false;
+        let isChampion = false;
+
+        // DOM
+        const roundIndicator = document.getElementById('roundIndicator');
+        const progressBar = document.getElementById('progressBar');
+        const progressSmall = document.getElementById('progressSmall');
+        const vsDivider = document.getElementById('vsDivider');
+        const battleArea = document.getElementById('battleArea');
+        const leftCard = document.getElementById('leftCard');
+        const rightCard = document.getElementById('rightCard');
+        const leftName = document.getElementById('leftName');
+        const leftAlbum = document.getElementById('leftAlbum');
+        const rightName = document.getElementById('rightName');
+        const rightAlbum = document.getElementById('rightAlbum');
+        const resultArea = document.getElementById('resultArea');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultCount = document.getElementById('resultCount');
+        const resultList = document.getElementById('resultList');
+        const btnNext = document.getElementById('btnNext');
+        const championArea = document.getElementById('championArea');
+        const champSong = document.getElementById('champSong');
+        const champAlbum = document.getElementById('champAlbum');
+        const lyricKr = document.getElementById('lyricKr');
+        const lyricCn = document.getElementById('lyricCn');
+        const champLyrics = document.getElementById('champLyrics');
+        const confettiBox = document.getElementById('confettiBox');
+        const confettiContainer = document.getElementById('confettiContainer');
+        // ================================================================
+        // 5. 辅助函数
+        // ================================================================
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function getRoundKey(count) {
+            const map = { 32: '32', 16: '16', 8: '8', 4: '4', 2: '2' };
+            return map[count] || 'champion';
+        }
+
+        function applyTheme(count) {
+            const key = getRoundKey(count);
+            const colors = COLORS[key] || COLORS['32'];
+            roundIndicator.style.color = colors.indicator;
+            progressBar.style.background = colors.indicator;
+            vsDivider.style.color = colors.indicator;
+            progressSmall.style.background = '#000';
+            return colors;
+        }
+
+        function updateProgress(count) {
+            const total = 32;
+            const progress = ((total - count) / (total - 1)) * 100;
+            progressBar.style.width = Math.min(100, progress) + '%';
+            if (count === 1) progressBar.style.width = '100%';
+        }
+
+        function updateSmallProgress(current, total) {
+            const p = total > 0 ? (current / total) * 100 : 0;
+            progressSmall.style.width = Math.min(100, p) + '%';
+        }
+
+        function updateHeader(count) {
+            const key = getRoundKey(count);
+            const label = key === 'champion' ? '冠军' : key + '强';
+            roundIndicator.textContent = label;
+            const colors = applyTheme(count);
+            const totalPairs = Math.floor(currentRoundSongs.length / 2);
+            updateSmallProgress(matchIndex, totalPairs);
+        }
+
+        // ================================================================
+        // 6. 核心逻辑
+        // ================================================================
+        function initTournament() {
+            currentRoundSongs = shuffle([...SONG_DB]);
+            nextRoundSongs = [];
+            matchIndex = 0;
+            isChampion = false;
+            isResultPhase = false;
+            championArea.classList.remove('active');
+            championArea.style.display = 'none';
+            resultArea.classList.remove('active');
+            resultArea.style.display = 'none';
+            battleArea.style.display = 'block';
+            battleArea.classList.remove('hidden');
+            // 重置歌词
+            champLyrics.style.animation = 'none';
+            champLyrics.style.opacity = '0';
+            champLyrics.style.transform = 'translateY(30px)';
+            updateHeader(currentRoundSongs.length);
+            updateProgress(currentRoundSongs.length);
+            loadMatch();
+        }
+
+        function loadMatch() {
+            if (isChampion) return;
+            if (matchIndex * 2 >= currentRoundSongs.length) {
+                if (currentRoundSongs.length === 2) {
+                    return;
+                } else {
+                    showResults();
+                    return;
+                }
+            }
+
+            const left = currentRoundSongs[matchIndex * 2];
+            const right = currentRoundSongs[matchIndex * 2 + 1];
+            leftName.textContent = left.name;
+            leftAlbum.textContent = left.album;
+            rightName.textContent = right.name;
+            rightAlbum.textContent = right.album;
+
+            const count = currentRoundSongs.length;
+            const colors = applyTheme(count);
+            const cardBg = colors.card;
+            const cardText = colors.text;
+
+            leftCard.style.background = cardBg;
+            leftCard.style.color = cardText;
+            rightCard.style.background = cardBg;
+            rightCard.style.color = cardText;
+            leftAlbum.style.color = cardText + '99';
+            rightAlbum.style.color = cardText + '99';
+
+            leftCard.classList.remove('selected-left', 'selected-right');
+            rightCard.classList.remove('selected-left', 'selected-right');
+
+            const totalPairs = Math.floor(currentRoundSongs.length / 2);
+            updateSmallProgress(matchIndex, totalPairs);
+
+            isProcessing = false;
+            updateProgress(currentRoundSongs.length);
+            updateHeader(currentRoundSongs.length);
+        }
+
+        function pickWinner(side) {
+            if (isProcessing) return;
+            if (isResultPhase) return;
+            if (isChampion) return;
+            if (currentRoundSongs.length < 2) return;
+            if (matchIndex * 2 >= currentRoundSongs.length) return;
+
+            isProcessing = true;
+            const left = currentRoundSongs[matchIndex * 2];
+            const right = currentRoundSongs[matchIndex * 2 + 1];
+            const winner = side === 0 ? left : right;
+
+            if (side === 0) {
+                leftCard.classList.add('selected-left');
+                rightCard.classList.remove('selected-left', 'selected-right');
+            } else {
+                rightCard.classList.add('selected-right');
+                leftCard.classList.remove('selected-left', 'selected-right');
+            }
+
+            // 决赛轮（当前歌曲数为2）
+            if (currentRoundSongs.length === 2) {
+                setTimeout(() => {
+                    showChampion(winner);
+                    isProcessing = false;
+                }, 300);
+                return;
+            }
+
+            nextRoundSongs.push(winner);
+            matchIndex++;
+
+            const totalPairs = Math.floor(currentRoundSongs.length / 2);
+            updateSmallProgress(matchIndex, totalPairs);
+
+            setTimeout(() => {
+                if (matchIndex * 2 >= currentRoundSongs.length) {
+                    showResults();
+                } else {
+                    loadMatch();
+                }
+                isProcessing = false;
+            }, 200);
+        }
+
+        function showResults() {
+            isResultPhase = true;
+            battleArea.style.display = 'none';
+            resultArea.style.display = 'block';
+            resultArea.classList.add('active');
+
+            const count = nextRoundSongs.length;
+            const key = getRoundKey(count);
+            const label = key === 'champion' ? '冠军' : key + '强';
+            resultTitle.textContent = label + ' 诞生';
+            resultCount.textContent = '晋级 ' + count;
+
+            resultList.innerHTML = '';
+            const colors = applyTheme(count);
+            const itemBg = colors.card;
+            const itemText = colors.text;
+
+            nextRoundSongs.forEach((song, idx) => {
+                const div = document.createElement('div');
+                div.className = 'result-item';
+                div.style.background = itemBg;
+                div.style.color = itemText;
+                div.innerHTML = `
+                        <span>${idx+1}. ${song.name}</span>
+                        <span class="r-album">${song.album}</span>
+                    `;
+                resultList.appendChild(div);
+            });
+
+            const nextKey = getRoundKey(count / 2);
+            const nextLabel = nextKey === 'champion' ? '冠军' : nextKey + '强';
+            btnNext.textContent = '下一轮 ' + nextLabel + ' 角逐';
+            btnNext.style.background = colors.card;
+            btnNext.style.color = colors.text;
+
+            updateProgress(count);
+            updateHeader(count);
+            progressSmall.style.width = '100%';
+        }
+
+        function goNextRound() {
+            if (!isResultPhase) return;
+            if (nextRoundSongs.length === 0) return;
+            if (nextRoundSongs.length === 1) {
+                showChampion(nextRoundSongs[0]);
+                return;
+            }
+
+            currentRoundSongs = shuffle([...nextRoundSongs]);
+            nextRoundSongs = [];
+            matchIndex = 0;
+            isResultPhase = false;
+            resultArea.classList.remove('active');
+            resultArea.style.display = 'none';
+            battleArea.style.display = 'block';
+            battleArea.classList.remove('hidden');
+
+            progressSmall.style.width = '0%';
+            updateHeader(currentRoundSongs.length);
+            updateProgress(currentRoundSongs.length);
+            loadMatch();
+        }
+
+        // ================================================================
+        // 7. 冠军显示（含歌词浮动，卡片黑色背景白色字）
+        // ================================================================
+        function showChampion(song) {
+            isChampion = true;
+            battleArea.style.display = 'none';
+            resultArea.classList.remove('active');
+            resultArea.style.display = 'none';
+            championArea.style.display = 'flex';
+            championArea.classList.add('active');
+            champSong.textContent = song.name;
+            champAlbum.textContent = song.album;
+
+            // 查找歌词
+            const lyrics = LYRICS[song.name];
+            if (lyrics) {
+                lyricKr.textContent = lyrics.kr;
+                lyricCn.textContent = lyrics.cn;
+            } else {
+                lyricKr.textContent = '—';
+                lyricCn.textContent = '—';
+            }
+
+            // 重置并触发歌词浮动动画
+            champLyrics.style.animation = 'none';
+            champLyrics.style.opacity = '0';
+            champLyrics.style.transform = 'translateY(30px)';
+            void champLyrics.offsetWidth;
+            champLyrics.style.animation = 'lyricsFloat 3s ease forwards';
+            champLyrics.style.animationDelay = '0.8s';
+
+            // 决赛主题（红色）
+            const colors = COLORS['2'];
+            roundIndicator.textContent = '冠军';
+            roundIndicator.style.color = colors.indicator;
+            progressBar.style.background = colors.indicator;
+            progressBar.style.width = '100%';
+            progressSmall.style.width = '100%';
+            progressSmall.style.background = '#000';
+
+            generateConfetti();
+        }
+
+        // ================================================================
+        // 8. 彩带
+        // ================================================================
+        function generateConfetti() {
+            confettiBox.innerHTML = '';
+            const colorSet = ['#4285F4', '#EA4335', '#FBBC05', '#34A853', '#000000', '#FF6B6B', '#FFD93D', '#6BCB77'];
+            for (let i = 0; i < 80; i++) {
+                const div = document.createElement('div');
+                div.className = 'confetti-piece';
+                const size = 6 + Math.random() * 12;
+                div.style.width = size + 'px';
+                div.style.height = size * 0.4 + 'px';
+                div.style.background = colorSet[Math.floor(Math.random() * colorSet.length)];
+                div.style.left = Math.random() * 100 + '%';
+                div.style.animationDuration = (6 + Math.random() * 6) + 's';
+                div.style.animationDelay = (Math.random() * 2) + 's';
+                div.style.borderRadius = '0';
+                //div.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
+                div.style.transform = 'rotate(' + (Math.random() * 360) + 'deg) translateX(' + (Math.random() * 20 - 10) + 'px)';
+                confettiBox.appendChild(div);
+            }
+        }
+
+        // ================================================================
+        // 9. 重置
+        // ================================================================
+        function resetAll() {
+            confettiBox.innerHTML = '';
+            championArea.classList.remove('active');
+            championArea.style.display = 'none';
+            resultArea.classList.remove('active');
+            resultArea.style.display = 'none';
+            battleArea.style.display = 'block';
+            battleArea.classList.remove('hidden');
+            isResultPhase = false;
+            isChampion = false;
+            progressSmall.style.width = '0%';
+            champLyrics.style.animation = 'none';
+            champLyrics.style.opacity = '0';
+            champLyrics.style.transform = 'translateY(30px)';
+            initTournament();
+        }
+
+        // ================================================================
+        // 10. 键盘 & 启动
+        // ================================================================
+        document.addEventListener('keydown', (e) => {
+            if (e.key === '1') pickWinner(0);
+            if (e.key === '2') pickWinner(1);
+            if (e.key === 'Enter' || e.key === ' ') {
+                if (isResultPhase) goNextRound();
+            }
+            if (e.key === 'r' || e.key === 'R') resetAll();
+        });
+
+        window.onload = initTournament;
+
+        // 暴露全局
+        window.pickWinner = pickWinner;
+        window.goNextRound = goNextRound;
+        window.resetAll = resetAll;
+    </script>
+</body>
+</html>
